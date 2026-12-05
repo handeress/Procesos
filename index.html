@@ -31,25 +31,24 @@ main{padding:12px;max-width:820px;margin:auto}
 .col h3{color:#fff;margin:14px 2px 6px;font-size:14px;letter-spacing:.3px;text-transform:uppercase}
 .mini{padding:9px 10px;border-top:5px solid}.mini h4{margin:0 0 4px;font-size:14px}.mini .chips{margin-top:4px}
 .mini .num{font-size:12px;color:var(--tenue)}
+.fase{position:relative;z-index:1;display:inline-block;background:var(--fondo);color:#fff;font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.4px;margin:12px 0 8px -10px;padding:2px 0}.paso.hecho .card{opacity:.6}.paso.hecho h4{text-decoration:line-through}
 .nota{color:var(--tenue);font-size:12px;margin-top:10px}
 </style></head><body>
 <header><button class="btn" id="atras" hidden>‹</button><h1 id="tit">Procesos</h1>
-<div class="seg" id="seg" hidden><button data-v="A" class="on">Línea</button><button data-v="B">Tablero</button></div></header>
+</header>
 <main id="main"></main>
 <script src="datos.js"></script>
 <script>
 const S={vista:'inicio',fam:null,proc:null,var:localStorage.getItem('proc_var')||'A',inicio:''};
 const $=s=>document.querySelector(s);
-function calc(p){const ini=[],fin=[];p.pasos.forEach((s,i)=>{const d=(s.dep||[]).map(k=>fin[k-1]||0);ini[i]=d.length?Math.max(...d):0;fin[i]=ini[i]+s.dias;});return{ini,fin,total:Math.max(...fin)};}
+function calc(p){const ini=[],fin=[];p.pasos.forEach((s,i)=>{const d=(s.dep||[]).map(k=>fin[k-1]||0);ini[i]=d.length?Math.max(...d):0;fin[i]=ini[i]+(s.ok?0:s.dias);});return{ini,fin,total:Math.max(...fin)};}
 function fmt(n){return(Math.round(n*10)/10).toString().replace('.',',');}
 function fechaMas(base,dias){const d=new Date(base+'T12:00');d.setDate(d.getDate()+Math.round(dias));return d.toLocaleDateString('es-CO',{weekday:'short',day:'2-digit',month:'short'});}
 function ir(v,extra){Object.assign(S,{vista:v},extra||{});history.pushState({...S},'');pintar();scrollTo(0,0);}
 addEventListener('popstate',e=>{Object.assign(S,e.state||{vista:'inicio'});pintar();});
 $('#atras').onclick=()=>history.back();
-$('#seg').onclick=e=>{const v=e.target.dataset.v;if(!v)return;S.var=v;localStorage.setItem('proc_var',v);pintar();};
 function pintar(){
-  $('#atras').hidden=S.vista==='inicio';$('#seg').hidden=S.vista!=='proc';
-  document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.var));
+  $('#atras').hidden=S.vista==='inicio';
   if(S.vista==='inicio')return inicio(); if(S.vista==='fam')return familia(); return proceso();}
 function inicio(){$('#tit').textContent='Procesos';
   $('#main').innerHTML='<div class="grid">'+FAMILIAS.map(f=>{const n=PROCESOS.filter(p=>p.familia===f).length;
@@ -62,16 +61,14 @@ function familia(){$('#tit').textContent=S.fam;const L=PROCESOS.filter(p=>p.fami
 function chips(s){const q=QUIEN[s.q];return `<div class="chips"><span class="chip q" style="background:${q.c}">${q.t}</span><span class="chip">${DONDE[s.d]}</span><span class="chip${s.est?' est':''}">${fmt(s.dias)} d</span>${s.dep?`<span class="chip">después de ${s.dep.join(', ')}</span>`:''}</div>`;}
 function encabezado(p,c){
   const pedir=p.compras.map(k=>{const dia=c.ini[k.paso-1]-k.antes;return{...k,dia}}).sort((a,b)=>a.dia-b.dia);
-  return `<div class="res"><div class="card"><b>${fmt(c.total)}</b><span>días de principio a fin (calculado)</span></div><div class="card"><b>${p.pasos.length}</b><span>pasos · se mide en ${p.unidad}</span></div></div>
+  return `<div class="res"><div class="card"><b>${fmt(c.total)}</b><span>días que faltan, de principio a fin (calculado)</span></div><div class="card"><b>${p.pasos.filter(x=>!x.ok).length}/${p.pasos.length}</b><span>pasos por hacer · ${p.proyecto}</span></div></div>
   <div class="fecha"><span>Empiezo el</span><input type="date" id="fi" value="${S.inicio}"></div>
   <div class="card pedir"><h3>Pedir a tiempo</h3>${pedir.map(k=>`<div><span>${k.m}${k.prov?' · '+k.prov:''}</span><b>${S.inicio?fechaMas(S.inicio,k.dia):(k.dia<0?Math.abs(k.dia)+' d antes de empezar':'día '+fmt(k.dia))}</b></div>`).join('')}</div>`;}
 function proceso(){const p=PROCESOS.find(x=>x.id===S.proc);const c=calc(p);$('#tit').textContent=p.nombre;
   let h=encabezado(p,c);
-  if(S.var==='A'){h+='<div class="linea" style="margin-top:14px">'+p.pasos.map((s,i)=>`<div class="paso" data-i="${i}"><div class="n" style="background:${QUIEN[s.q].c}">${i+1}</div><div class="card"><h4>${s.t}</h4>${chips(s)}
-    <div class="det">${S.inicio?`<p><b>Fecha:</b> ${fechaMas(S.inicio,c.ini[i])}</p>`:''}${s.mat?`<p><b>Materiales:</b> ${s.mat.join(' · ')}</p>`:''}${s.herr?`<p><b>Herramientas:</b> ${s.herr.join(' · ')}</p>`:''}${s.nota?`<p><b>Nota:</b> ${s.nota}</p>`:''}</div></div></div>`).join('')+'</div>';}
-  else{const G=[['Preparar y pedir',['oficina','proveedor']],['Taller',['taller']],['Obra',['obra']]];
-    h+=G.map(([n,ds])=>{const L=p.pasos.map((s,i)=>({s,i})).filter(x=>ds.includes(x.s.d));if(!L.length)return'';
-      return `<div class="col"><h3>${n} · ${L.length}</h3><div class="grid">`+L.map(({s,i})=>`<div class="card mini" style="border-color:${QUIEN[s.q].c}"><span class="num">Paso ${i+1}${S.inicio?' · '+fechaMas(S.inicio,c.ini[i]):''}</span><h4>${s.t}</h4>${s.mat?`<div class="num">${s.mat.join(' · ')}</div>`:''}${chips(s)}</div>`).join('')+'</div></div>';}).join('');}
+  let fase='';h+='<div class="linea" style="margin-top:14px">'+p.pasos.map((s,i)=>{let fh='';if(s.f!==fase){fase=s.f;fh=`<div class="fase">${fase}</div>`;}
+    return fh+`<div class="paso${s.ok?' hecho':''}" data-i="${i}"><div class="n" style="background:${QUIEN[s.q].c}">${s.ok?'✓':i+1}</div><div class="card"><h4>${s.t}</h4>${chips(s)}
+    <div class="det">${S.inicio&&!s.ok?`<p><b>Fecha:</b> ${fechaMas(S.inicio,c.ini[i])}</p>`:''}${s.mat?`<p><b>Materiales:</b> ${s.mat.join(' · ')}</p>`:''}${s.herr?`<p><b>Herramientas:</b> ${s.herr.join(' · ')}</p>`:''}${s.nota?`<p><b>Nota:</b> ${s.nota}</p>`:''}</div></div></div>`}).join('')+'</div>';
   h+='<p class="nota">Base: '+p.base+'. "Pedir a tiempo" cuenta hacia atrás desde el paso que usa el material (días calendario).</p>';
   $('#main').innerHTML=h;
   $('#fi').onchange=e=>{S.inicio=e.target.value;pintar();};

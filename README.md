@@ -3,9 +3,7 @@
 Catálogo de cómo se hace cada actividad de obra o taller: pasos en orden, quién, dónde, materiales, herramientas, días, dependencias y qué pedir a tiempo.
 
 ## Estado: F0 (05/12/2026)
-Visor de muestra, solo lectura, con 5 procesos de Suesca (datos en `datos.js`) y dos variantes de interfaz:
-- **Línea:** pasos en una línea vertical; se tocan para ver materiales, herramientas y nota.
-- **Tablero:** pasos agrupados en Preparar y pedir / Taller / Obra, en tarjetas.
+Visor de muestra, solo lectura (datos en `datos.js`): closet oculto de paneles del estudio de Fontanar y 5 procesos de Suesca. Andrés escogió la vista **Línea** (05/12): pasos en el orden real, agrupados por fase (Preparar, Comprar, Taller, Obra, Cierre), incluidos planos, plan de trabajo, despieces, lista de compra, pedidos y transportes. Los pasos hechos van tachados con ✓.
 
 "Empiezo el" calcula las fechas de cada paso y de "Pedir a tiempo" (días calendario).
 
